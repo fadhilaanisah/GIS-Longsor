@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPK Prioritas Mitigasi Tanah Longsor — Kabupaten Flores Timur</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+  />
+  <link rel="stylesheet" href="style.css?v=4" />
+</head>
+<body>
+  <div class="app-frame">
+    <div class="map-shell">
+      <!-- Peta -->
+      <div id="map" aria-label="Peta interaktif Kabupaten Flores Timur"></div>
+
+      <!-- Tombol Buka Kontrol Peta untuk HP -->
+      <button id="btn-mobile-controls" class="mobile-controls-btn" type="button">
+        Kontrol Peta
+      </button>
+
+      <!-- Kapsul Atas Tengah: Cara Baca & Koordinat Kursor -->
+    <div class="top-capsule" role="region" aria-label="Panduan dan Koordinat">
+      <button id="btn-cara-baca" class="capsule-btn" type="button">Cara Baca</button>
+      <span class="capsule-divider" aria-hidden="true"></span>
+      <span id="cursor-coords" class="cursor-coords">Kursor: arahkan ke peta</span>
+    </div>
+
+    <!-- Kontrol Zoom & Reset Kiri Peta -->
+    <div class="map-zoom-card" role="group" aria-label="Kontrol Zoom Peta">
+      <button id="btn-zoom-in" class="zoom-btn" type="button" title="Perbesar">+</button>
+      <button id="btn-zoom-out" class="zoom-btn" type="button" title="Perkecil">−</button>
+      <button id="btn-reset-view" class="zoom-btn zoom-btn-reset" type="button" title="Reset ke Flores Timur">Reset</button>
+    </div>
+
+    <!-- Panel Kiri: Analisis, Prioritas, Metode & Informasi Lokasi -->
+    <aside id="left-panel" class="floating-panel left-panel" aria-label="Panel Analisis dan Informasi">
+      <div class="panel-header mint-header">
+        <div class="header-top-row">
+          <span class="mono-kicker">SPK MITIGASI LONGSOR • BNPB 2021</span>
+          <div class="header-actions">
+            <button id="btn-collapse-left" class="btn-collapse" type="button" aria-expanded="true">
+              Ciutkan
+            </button>
+          </div>
+        </div>
+        <h1 class="panel-title">Kabupaten Flores Timur</h1>
+        <p class="panel-subtitle">Prioritas Mitigasi Tanah Longsor &amp; Kelas Elevasi</p>
+      </div>
+
+      <div id="left-panel-body" class="panel-body">
+        <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+          Memuat data raster elevasi dan indeks bahaya...
+        </div>
+
+        <!-- Empat Kartu Angka (Grid 2x2) -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Luas Data Elevasi</span>
+            <span id="kpi-elev-area" class="kpi-value mono">—</span>
+            <span class="kpi-unit">hektar</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Luas Data Indeks Bahaya</span>
+            <span id="kpi-haz-area" class="kpi-value mono">—</span>
+            <span class="kpi-unit">hektar</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Tinggi + S. Tinggi</span>
+            <span id="kpi-high-pct" class="kpi-value mono">—</span>
+            <span class="kpi-unit">dari luas data indeks bahaya</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Elevasi Maks</span>
+            <span id="kpi-max-elev" class="kpi-value mono">—</span>
+            <span class="kpi-unit">mdpl</span>
+          </div>
+        </div>
+        <p class="legend-note">Sekitar sepertiga daratan memiliki data elevasi tetapi tidak memiliki data indeks bahaya.</p>
+
+        <!-- Tab Segmented -->
+        <div class="segmented-tabs" role="tablist" aria-label="Menu Analisis">
+          <button class="seg-tab active" type="button" role="tab" data-tab="analisis" aria-selected="true">
+            Analisis
+          </button>
+          <button class="seg-tab" type="button" role="tab" data-tab="prioritas" aria-selected="false">
+            Prioritas
+          </button>
+          <button class="seg-tab" type="button" role="tab" data-tab="metode" aria-selected="false">
+            Metode &amp; Data
+          </button>
+        </div>
+
+        <!-- Isi Tab: Analisis -->
+        <div id="tab-analisis" class="tab-pane active" role="tabpanel">
+          <div class="sub-block">
+            <h2 class="block-title">Distribusi Kelas Bahaya</h2>
+            <div id="hazard-bars" class="progress-list"></div>
+          </div>
+          <div class="sub-block">
+            <h2 class="block-title">Distribusi Kelas Elevasi</h2>
+            <div id="elevation-bars" class="progress-list"></div>
+          </div>
+          <div class="sub-block">
+            <h2 class="block-title">Perbandingan Bahaya x Elevasi (ha)</h2>
+            <div class="chart-wrap">
+              <canvas id="chart-cross"></canvas>
+            </div>
+            <p class="legend-note">Hanya area yang memiliki data elevasi dan indeks bahaya.</p>
+          </div>
+        </div>
+
+        <!-- Isi Tab: Prioritas -->
+        <div id="tab-prioritas" class="tab-pane" role="tabpanel">
+          <div class="sub-block">
+            <h2 class="block-title">Lima Kategori Prioritas Tindak Lanjut</h2>
+            <div id="priority-list" class="priority-list"></div>
+          </div>
+        </div>
+
+        <!-- Isi Tab: Metode & Data -->
+        <div id="tab-metode" class="tab-pane" role="tabpanel">
+          <div class="sub-block method-text">
+            <h2 class="block-title">Sumber &amp; Spesifikasi Data</h2>
+            <p>
+              <strong>Indeks Bahaya Tanah Longsor:</strong> BNPB (2021), resolusi asli 100 m (EPSG:3395), diselaraskan ke grid elevasi (EPSG:4326, 2488 x 2098 piksel) dengan nearest neighbor.
+            </p>
+            <p>
+              <strong>Elevasi Wilayah:</strong> DEMNAS (Int16, EPSG:4326, ~30 m) sebagai informasi karakteristik geografis pendukung.
+            </p>
+            <h2 class="block-title">Klasifikasi &amp; Keterbatasan</h2>
+            <p>
+              Indeks bahaya dibagi menjadi 5 kelas interval sama (0.0–1.0), bukan klasifikasi resmi BNPB. Sistem ini hanya menggunakan indeks bahaya dan elevasi (bukan peta risiko lengkap). Area yang memiliki data elevasi namun indeks bahayanya NoData ditampilkan sebagai <strong>Tidak ada data</strong>, bukan aman.
+            </p>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="panel-footer mono">
+          SPK Longsor Flores Timur • BNPB 2021 • DEMNAS • WGS 84
+        </footer>
+      </div>
+    </aside>
+    </div>
+
+
+    <!-- Sidebar Kanan: Kontrol Peta & Legenda (Menempel Penuh Tinggi) -->
+    <aside id="right-panel" class="right-sidebar" aria-label="Kontrol Peta dan Legenda">
+      <div class="panel-header">
+        <div class="header-top-row">
+          <h2 class="panel-title-sm">Kontrol Peta &amp; Legenda</h2>
+          <button id="btn-collapse-right" class="btn-collapse" type="button" aria-expanded="true">
+            Ciutkan
+          </button>
+        </div>
+      </div>
+
+      <div id="right-panel-body" class="panel-body">
+        <!-- 1. Daftar Layer -->
+        <div class="control-block">
+          <div class="section-header-row">
+            <span class="block-title">Daftar Layer</span>
+            <span id="active-layers-status" class="mono-pill">2 Aktif</span>
+          </div>
+
+          <div class="layer-card">
+            <div class="layer-row-top">
+              <label class="layer-check" for="toggle-hazard">
+                <input id="toggle-hazard" type="checkbox" checked />
+                <span class="swatch-sm" style="background: #de2d26;"></span>
+                <span class="layer-meta">
+                  <strong>Indeks Bahaya Longsor</strong>
+                  <small>BNPB 2021 (0.0–1.0)</small>
+                </span>
+              </label>
+            </div>
+            <div class="layer-controls-row">
+              <input id="slider-hazard-opacity" type="range" min="0" max="100" value="75" aria-label="Transparansi Indeks Bahaya" />
+              <span id="hazard-opacity-value" class="mono-val">75%</span>
+            </div>
+          </div>
+
+          <div class="layer-card">
+            <div class="layer-row-top">
+              <label class="layer-check" for="toggle-elevation">
+                <input id="toggle-elevation" type="checkbox" checked />
+                <span class="swatch-sm" style="background: #fe9929;"></span>
+                <span class="layer-meta">
+                  <strong>Kelas Elevasi</strong>
+                  <small>DEMNAS (mdpl)</small>
+                </span>
+              </label>
+            </div>
+            <div class="layer-controls-row">
+              <input id="slider-elevation-opacity" type="range" min="0" max="100" value="65" aria-label="Transparansi Elevasi" />
+              <span id="elevation-opacity-value" class="mono-val">65%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Peta Dasar (Jalan & Satelit) -->
+        <div class="control-block">
+          <span class="block-title">Peta Dasar</span>
+          <div class="segmented-2" role="group" aria-label="Pilih Peta Dasar">
+            <button class="seg-basemap active" type="button" data-basemap="jalan">Jalan</button>
+            <button class="seg-basemap" type="button" data-basemap="satelit">Satelit</button>
+          </div>
+        </div>
+
+        <!-- 3. Legenda Bahaya -->
+        <div class="control-block">
+          <span class="block-title">Legenda Bahaya</span>
+          <ul id="hazard-legend-list" class="legend-grid-2"></ul>
+          <p class="legend-note">Klasifikasi interval sama, bukan klasifikasi resmi BNPB.</p>
+        </div>
+
+        <!-- 4. Legenda Elevasi -->
+        <div class="control-block">
+          <span class="block-title">Legenda Elevasi</span>
+          <ul id="elevation-legend-list" class="legend-grid-2"></ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+    <!-- Modal Cara Baca -->
+    <div id="modal-cara-baca" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-title">Cara Membaca Peta &amp; SPK</h2>
+          <button id="btn-close-modal" class="btn-collapse" type="button">Tutup</button>
+        </div>
+        <div class="modal-body">
+          <p><strong>1. Indeks Bahaya Tanah Longsor:</strong> Menunjukkan tingkat potensi bahaya (0.0–1.0) dari data BNPB 2021 yang dibagi ke dalam 5 kelas interval sama.</p>
+          <p><strong>2. Kelas Elevasi:</strong> Data ketinggian DEMNAS (mdpl) sebagai informasi konteks geografis wilayah, bukan penentu langsung tingkat bahaya.</p>
+          <p><strong>3. Klik Lokasi:</strong> Klik titik mana saja di daratan Flores Timur untuk melihat nilai indeks, kategori bahaya, elevasi, prioritas, dan rekomendasi tindak lanjut.</p>
+          <p><strong>4. Area Tanpa Data:</strong> Lokasi yang tidak memiliki nilai indeks bahaya ditampilkan sebagai "Tidak ada data", bukan berarti aman dari longsor.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="script.js?v=4"></script>
+</body>
+</html>
